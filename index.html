@@ -6,6 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Matute">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0A0A0A">
 <title>Matute 💀</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Creepster&family=Share+Tech+Mono&display=swap');
@@ -64,7 +66,7 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 
 <div style="text-align:center;z-index:1">
   <div class="title">MATUTE</div>
-  <div class="subtitle">cráneo · ia · v4.0</div>
+  <div class="subtitle">cráneo · ia · v5.0 kiosco</div>
 </div>
 
 <svg class="skull-svg" id="skull" viewBox="0 0 180 190" fill="none">
@@ -163,8 +165,37 @@ function cargarVoces() {
   buscar();
 }
 
+// ── Kiosco: pantalla siempre encendida + vigilante ─
+var wl = null;
+function pedirWakeLock() {
+  try {
+    if ('wakeLock' in navigator) {
+      navigator.wakeLock.request('screen').then(function(l) {
+        wl = l;
+        l.addEventListener('release', function() { wl = null; });
+      }).catch(function() {});
+    }
+  } catch(e) {}
+}
+document.addEventListener('visibilitychange', function() {
+  if (document.visibilityState === 'visible') {
+    pedirWakeLock();
+    if (auto) setTimeout(escuchar, 500);
+  }
+});
+// Vigilante: si el micrófono se cortó, lo reactiva cada 8 s
+setInterval(function() {
+  if (auto && estado === 'idle' && document.visibilityState === 'visible') escuchar();
+  if (auto && !wl) pedirWakeLock();
+}, 8000);
+// Recarga de limpieza cada 6 h (solo si está en reposo) para evitar cuelgues
+setTimeout(function chk() {
+  if (estado === 'idle') location.reload(); else setTimeout(chk, 60000);
+}, 6 * 3600 * 1000);
+
 // ── Pantalla inicio ───────────────────────────────
 function iniciar() {
+  pedirWakeLock();
   // Desbloquear audio iOS con utterance silenciosa
   try {
     var u = new SpeechSynthesisUtterance('.');
@@ -317,7 +348,7 @@ function hablar(txt) {
   document.getElementById('jaw').classList.add('jaw-talk');
 
   // Limpiar acciones entre asteriscos
-  var limpio = txt.replace(/\*[^*]+\*/g, '').trim();
+  var limpio = txt.replace(/\*[^*]+\*/g, '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').trim();
 
   window.speechSynthesis.cancel();
 
